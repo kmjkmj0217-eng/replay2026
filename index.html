@@ -1608,14 +1608,19 @@ function artKey(d){return norm(d.t)+"|"+norm(d.a)}
 function artImg(d){var k=artKey(d),u=ART[k];return '<span class="cv" data-ak="'+esc(k)+'"'+(u&&u!==1?' data-t="'+esc(d.t)+'" data-a="'+esc(d.a)+'"':' data-t="'+esc(d.t)+'" data-a="'+esc(d.a)+'"')+'>'+(u&&u!==1?'<img alt="" loading="lazy" src="'+esc(u)+'">':'')+'</span>'}
 function artSave(){try{localStorage.setItem("replay2026-art",JSON.stringify(ART))}catch(e){}}
 function artClean(t){return t.replace(/\s*[\(\[].*$/,"").trim()}
+var ARTJ=0;
 function artFind(t,a,done){
-  var an=a.split(/\s*[&,]\s*/)[0],term=artClean(t)+" "+an;
-  var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},8000);
-  fetch("https://itunes.apple.com/search?media=music&entity=song&limit=8&country=kr&term="+encodeURIComponent(term),ctl?{signal:ctl.signal}:{}).then(function(r){return r.json()}).then(function(j){
-    clearTimeout(tm);var res=j.results||[],tn=norm(artClean(t)),best=null;
+  var an=a.split(/\s*[&,]\s*/)[0],term=artClean(t)+" "+an,cb="__itn"+(++ARTJ),sc=document.createElement("script"),fin=false;
+  function end(v){if(fin)return;fin=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc);done(v)}
+  var tm=setTimeout(function(){ARTD.msg="시간초과";end(undefined)},9000);
+  window[cb]=function(j){
+    var res=(j&&j.results)||[],tn=norm(artClean(t)),best=null;
     for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn&&(norm(x.artistName||"").indexOf(norm(an))>=0||norm(an).indexOf(norm(x.artistName||""))>=0))best=x}
     for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn)best=x}
-    done(best&&best.artworkUrl100?best.artworkUrl100.replace("100x100bb","200x200bb"):null)}).catch(function(e){clearTimeout(tm);ARTD.msg=String(e&&e.message||e).slice(0,60);done(undefined)});
+    end(best&&best.artworkUrl100?best.artworkUrl100.replace("100x100bb","300x300bb"):null)};
+  sc.onerror=function(){ARTD.msg="스크립트 로드 실패";end(undefined)};
+  sc.src="https://itunes.apple.com/search?media=music&entity=song&limit=8&country=kr&term="+encodeURIComponent(term)+"&callback="+cb;
+  document.head.appendChild(sc);
 }
 function artPump(){
   while(ARTRUN<4&&ARTQ.length){(function(el){
@@ -1623,8 +1628,8 @@ function artPump(){
     artFind(el.getAttribute("data-t"),el.getAttribute("data-a"),function(u){
       ARTRUN--;
       if(u===undefined){ARTTRY[k]=1;ARTD.net++}else{if(u)ARTD.ok++;else ARTD.none++;ART[k]=u||1;artSave();
-        document.querySelectorAll('.cv[data-ak="'+k.replace(/"/g,'\\"')+'"]').forEach(function(c){if(u&&!c.firstChild){var im=new Image();im.alt="";im.onload=function(){c.appendChild(im);c.parentNode.classList.add('cvon')};im.src=u}})}
-      artPump()})})(ARTQ.shift())}
+        document.querySelectorAll('.cv[data-ak="'+k.replace(/"/g,'\\"')+'"]').forEach(function(c){if(u&&!c.firstChild){var im=new Image();im.alt="";im.onload=function(){c.appendChild(im);c.parentNode.classList.add('cvon')};im.onerror=function(){ARTD.img++;artDbg()};im.src=u}})}
+      artDbg();artPump()})})(ARTQ.shift())}
 }
 function loadArt(){
   var seen={};
@@ -2069,4 +2074,3 @@ render();
 </script>
 
 </body></html>
-<!-- deploy 1796228347 -->
