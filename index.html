@@ -1608,19 +1608,34 @@ function artKey(d){return norm(d.t)+"|"+norm(d.a)}
 function artImg(d){var k=artKey(d),u=ART[k];return '<span class="cv" data-ak="'+esc(k)+'"'+(u&&u!==1?' data-t="'+esc(d.t)+'" data-a="'+esc(d.a)+'"':' data-t="'+esc(d.t)+'" data-a="'+esc(d.a)+'"')+'>'+(u&&u!==1?'<img alt="" loading="lazy" src="'+esc(u)+'">':'')+'</span>'}
 function artSave(){try{localStorage.setItem("replay2026-art",JSON.stringify(ART))}catch(e){}}
 function artClean(t){return t.replace(/\s*[\(\[].*$/,"").trim()}
-var ARTJ=0;
-function artFind(t,a,done){
-  var an=a.split(/\s*[&,]\s*/)[0],term=artClean(t)+" "+an,cb="__itn"+(++ARTJ),sc=document.createElement("script"),fin=false;
-  function end(v){if(fin)return;fin=true;clearTimeout(tm);try{delete window[cb]}catch(e){window[cb]=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc);done(v)}
-  var tm=setTimeout(function(){ARTD.msg="시간초과";end(undefined)},9000);
-  window[cb]=function(j){
-    var res=(j&&j.results)||[],tn=norm(artClean(t)),best=null;
-    for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn&&(norm(x.artistName||"").indexOf(norm(an))>=0||norm(an).indexOf(norm(x.artistName||""))>=0))best=x}
-    for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn)best=x}
-    end(best&&best.artworkUrl100?best.artworkUrl100.replace("100x100bb","300x300bb"):null)};
-  sc.onerror=function(){ARTD.msg="스크립트 로드 실패";end(undefined)};
-  sc.src="https://itunes.apple.com/search?media=music&entity=song&limit=8&country=kr&term="+encodeURIComponent(term)+"&callback="+cb;
+var ARTJ=0,ITN_T=0;
+function jsonp(url,cbParam,ms,cb2){
+  var cb="__ar"+(++ARTJ),sc=document.createElement("script"),fin=false,tm;
+  function end(v,e){if(fin)return;fin=true;clearTimeout(tm);try{delete window[cb]}catch(x){window[cb]=undefined}if(sc.parentNode)sc.parentNode.removeChild(sc);cb2(v,e)}
+  tm=setTimeout(function(){end(null,"시간초과")},ms);
+  window[cb]=function(j){end(j)};
+  sc.onerror=function(){end(null,"로드실패")};
+  sc.src=url+(url.indexOf("?")<0?"?":"&")+cbParam+"="+cb;
   document.head.appendChild(sc);
+}
+function artFind(t,a,done){
+  var an=a.split(/\s*[&,]\s*/)[0],term=artClean(t)+" "+an,tn=norm(artClean(t)),na=norm(an);
+  function artOk(x){var n=norm(x||"");return n&&(n.indexOf(na)>=0||na.indexOf(n)>=0)}
+  function itunes(){
+    var now=Date.now(),wait=Math.max(0,ITN_T-now);ITN_T=now+wait+3600;
+    setTimeout(function(){
+      jsonp("https://itunes.apple.com/search?media=music&entity=song&limit=8&country=kr&term="+encodeURIComponent(term),"callback",9000,function(j,e){
+        if(!j){ARTD.msg=e||"";return done(undefined)}
+        var res=j.results||[],best=null;
+        for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn&&artOk(x.artistName))best=x}
+        for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn)best=x}
+        done(best&&best.artworkUrl100?best.artworkUrl100.replace("100x100bb","300x300bb"):null)})},wait)
+  }
+  jsonp("https://api.deezer.com/search?limit=10&output=jsonp&q="+encodeURIComponent(term),"callback",8000,function(j,e){
+    var res=(j&&j.data)||[],best=null;
+    for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.title||""))===tn&&artOk(x.artist&&x.artist.name))best=x}
+    if(best&&best.album&&best.album.cover_big)return done(best.album.cover_big);
+    itunes()})
 }
 function artPump(){
   while(ARTRUN<4&&ARTQ.length){(function(el){
