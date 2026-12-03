@@ -1634,7 +1634,11 @@ function artFind(t,a,done){
     var res=(j&&j.data)||[],best=null;
     for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.title||""))===tn&&artOk(x.artist&&x.artist.name))best=x}
     if(best&&best.album&&best.album.cover_big)return done(best.album.cover_big);
-    itunes()})
+    jsonp("https://api.deezer.com/search?limit=30&output=jsonp&q="+encodeURIComponent('track:"'+artClean(t)+'"'),"callback",8000,function(j2){
+      var r2=(j2&&j2.data)||[],b2=null;
+      for(var i=0;i<r2.length&&!b2;i++){var x=r2[i];if(norm(artClean(x.title||""))===tn&&artOk(x.artist&&x.artist.name))b2=x}
+      if(b2&&b2.album&&b2.album.cover_big)return done(b2.album.cover_big);
+      itunes()})})
 }
 function artPump(){
   while(ARTRUN<4&&ARTQ.length){(function(el){
