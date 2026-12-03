@@ -1603,10 +1603,10 @@ function outAllHtml(){
 /* 앨범 커버: 보는 순간 애플 iTunes 검색에서 불러오고, 한 번 찾은 건 저장해요. 실패하면 빈 칸으로 둬요. */
 var ARTD={ok:0,none:0,net:0,img:0,msg:''};
 function artDbg(){var e=document.getElementById('artdbg');if(!e){e=document.createElement('div');e.id='artdbg';e.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;font:11px/1.4 monospace;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.75);color:#fff;pointer-events:none';document.body.appendChild(e)}e.textContent='cover 진단 · 찾음 '+ARTD.ok+' · 결과없음 '+ARTD.none+' · 접속오류 '+ARTD.net+' · 이미지오류 '+ARTD.img+(ARTD.msg?' · '+ARTD.msg:'')}
-var ART=(function(){try{return JSON.parse(localStorage.getItem("replay2026-art")||"{}")}catch(e){return {}}})(),ARTQ=[],ARTRUN=0,ARTTRY={};
+var ART=(function(){try{return JSON.parse(localStorage.getItem("replay2026-art2")||"{}")}catch(e){return {}}})(),ARTQ=[],ARTRUN=0,ARTTRY={};
 function artKey(d){return norm(d.t)+"|"+norm(d.a)}
 function artImg(d){var k=artKey(d),u=ART[k];return '<span class="cv" data-ak="'+esc(k)+'"'+(u&&u!==1?' data-t="'+esc(d.t)+'" data-a="'+esc(d.a)+'"':' data-t="'+esc(d.t)+'" data-a="'+esc(d.a)+'"')+'>'+(u&&u!==1?'<img alt="" loading="lazy" src="'+esc(u)+'">':'')+'</span>'}
-function artSave(){try{localStorage.setItem("replay2026-art",JSON.stringify(ART))}catch(e){}}
+function artSave(){try{localStorage.setItem("replay2026-art2",JSON.stringify(ART))}catch(e){}}
 function artClean(t){return t.replace(/\s*[\(\[].*$/,"").trim()}
 var ARTJ=0,ITN_T=0;
 function jsonp(url,cbParam,ms,cb2){
@@ -1628,7 +1628,6 @@ function artFind(t,a,done){
         if(!j){ARTD.msg=e||"";return done(undefined)}
         var res=j.results||[],best=null;
         for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn&&artOk(x.artistName))best=x}
-        for(var i=0;i<res.length&&!best;i++){var x=res[i];if(norm(artClean(x.trackName||""))===tn)best=x}
         done(best&&best.artworkUrl100?best.artworkUrl100.replace("100x100bb","300x300bb"):null)})},wait)
   }
   jsonp("https://api.deezer.com/search?limit=10&output=jsonp&q="+encodeURIComponent(term),"callback",8000,function(j,e){
